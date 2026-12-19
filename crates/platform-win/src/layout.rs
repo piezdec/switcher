@@ -3,7 +3,8 @@
 use layouts::Lang;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList, HKL};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowThreadProcessId, PostMessageW, WM_INPUTLANGCHANGEREQUEST,
+    GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, PostMessageW, GUITHREADINFO,
+    WM_INPUTLANGCHANGEREQUEST,
 };
 
 fn lang_of(hkl: HKL) -> Option<Lang> {
@@ -66,11 +67,27 @@ impl InstalledLayouts {
     /// Просит активное окно переключиться на `lang`. Сообщение асинхронное, но приходит
     /// в очередь раньше синтезированного следом ввода: GetMessage отдаёт отправленные
     /// сообщения прежде событий ввода.
+    ///
+    /// Просим и само окно, и поле с фокусом внутри него: рабочий стол (Progman) такой запрос
+    /// молча пропускает, а его дочерние окна — выполняют. Повтор той же раскладки безвреден.
     pub fn request_switch(&self, lang: Lang) -> bool {
         let Some(hkl) = self.get(lang) else { return false };
         unsafe {
             let hwnd = GetForegroundWindow();
-            !hwnd.is_null() && PostMessageW(hwnd, WM_INPUTLANGCHANGEREQUEST, 0, hkl) != 0
+            if hwnd.is_null() {
+                return false;
+            }
+            let mut sent = PostMessageW(hwnd, WM_INPUTLANGCHANGEREQUEST, 0, hkl) != 0;
+            let mut info: GUITHREADINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+            let thread = GetWindowThreadProcessId(hwnd, std::ptr::null_mut());
+            if GetGUIThreadInfo(thread, &mut info) != 0
+                && !info.hwndFocus.is_null()
+                && info.hwndFocus != hwnd
+            {
+                sent |= PostMessageW(info.hwndFocus, WM_INPUTLANGCHANGEREQUEST, 0, hkl) != 0;
+            }
+            sent
         }
     }
 }
