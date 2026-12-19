@@ -6,7 +6,7 @@
 //! Результат пишется в `crates/engine/data/` и коммитится: для сборки программы корпуса не нужны.
 //!
 //! Модель и словарь строятся по субтитрам (OpenSubtitles 2018). Словарь дополняется
-//! современными словами из новостей 2024 года (Leipzig Corpora Collection), которых в
+//! современными словами из новостей 2024–2025 годов (Leipzig Corpora Collection), которых в
 //! субтитрах нет: «маркетплейс», `nvidia`. Модель букв по ним не переучивается.
 
 use fst::MapBuilder;
@@ -127,7 +127,7 @@ fn other_layout(word: &str, lang: &str) -> String {
 /// субтитров. Слово пропускается, если в другой раскладке оно — настоящее слово другого языка:
 /// иначе набранное по ошибке не переводилось бы.
 fn add_modern(lang: &str, words: &mut BTreeMap<String, u64>, other: &BTreeMap<String, u64>, o: &Options) {
-    let file = if lang == "ru" { "rus_news_2024_1M" } else { "eng_news_2024_1M" };
+    let file = if lang == "ru" { "rus_news_2024_1M" } else { "eng_news_2025_1M" };
     let path = o.corpora.join("leipzig").join(file).join(format!("{file}-words.txt"));
     let Some(modern) = read_leipzig(&path, langmodel::alphabet(lang), o.modern_min) else {
         eprintln!("  {}: нет — словарь без современных слов", path.display());
@@ -146,7 +146,7 @@ fn add_modern(lang: &str, words: &mut BTreeMap<String, u64>, other: &BTreeMap<St
         words.insert(w, (f as f64 * scale) as u64);
         added += 1;
     }
-    eprintln!("  современных слов из новостей 2024: +{added}, пропущено из-за другой раскладки: {conflicts}");
+    eprintln!("  современных слов из новостей: +{added}, пропущено из-за другой раскладки: {conflicts}");
 }
 
 fn build(lang: &str, freq_file: &str, other_file: &str, extra: Option<&str>, o: &Options) {

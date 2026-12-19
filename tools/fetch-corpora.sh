@@ -7,7 +7,7 @@
 # Источники:
 #   FrequencyWords (OpenSubtitles 2018), CC-BY-SA 4.0 — https://github.com/hermitdave/FrequencyWords
 #   Tatoeba, CC-BY 2.0 FR — https://tatoeba.org
-#   Leipzig Corpora Collection, новости 2024 (только частотные списки слов) —
+#   Leipzig Corpora Collection, новости 2024–2025 (только частотные списки слов) —
 #     https://wortschatz.uni-leipzig.de
 set -euo pipefail
 
@@ -41,7 +41,7 @@ done
 # Современные слова: из архива берём только частотный список слов.
 lz=https://downloads.wortschatz-leipzig.de/corpora
 mkdir -p leipzig
-for c in rus_news_2024_1M eng_news_2024_1M; do
+for c in rus_news_2024_1M eng_news_2025_1M; do
     if [[ -s "leipzig/$c/$c-words.txt" ]]; then
         echo "есть:     leipzig/$c"
     else

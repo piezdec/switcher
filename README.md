@@ -159,7 +159,7 @@ tools/
   [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles 2018) и
   распространяются на условиях [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
   Современные слова, которых нет в субтитрах, добавлены в словари по частотным спискам новостей
-  2024 года из [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de) (D. Goldhahn,
+  2024–2025 годов из [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de) (D. Goldhahn,
   T. Eckart, U. Quasthoff, 2012); сами тексты в программу не входят.
 - Для проверки качества используются предложения [Tatoeba](https://tatoeba.org)
   ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)); в программу они не входят.
