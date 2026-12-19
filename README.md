@@ -160,6 +160,7 @@ tools/
   распространяются на условиях [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
   Современные слова, которых нет в субтитрах, добавлены в словари по частотным спискам новостей
   2024–2025 годов из [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de) (D. Goldhahn,
-  T. Eckart, U. Quasthoff, 2012); сами тексты в программу не входят.
+  T. Eckart, U. Quasthoff, 2012; [CC BY](https://creativecommons.org/licenses/by/4.0/)); сами тексты
+  в программу не входят.
 - Для проверки качества используются предложения [Tatoeba](https://tatoeba.org)
   ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)); в программу они не входят.
