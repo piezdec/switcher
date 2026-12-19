@@ -9,3 +9,4 @@ description = "Строит языковые модели и словари дл
 [dependencies]
 langmodel.workspace = true
 fst.workspace = true
+layouts.workspace = true

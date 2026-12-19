@@ -31,3 +31,4 @@ github gitlab chatgpt openai midjourney llm tiktok figma trello jira canva yande
 airpods xiaomi kubernetes nginx postgres postgresql mysql mongodb redis sqlite graphql nodejs
 nextjs fastapi vscode neovim jetbrains intellij pycharm webstorm nvme ethereum metaverse covid
 coronavirus deepfake chatbot ntfy
+tls ssl vpn vps vless webp avif deepl htop playwright upvote downvote esim
