@@ -9,6 +9,7 @@ pub mod input;
 pub mod layout;
 pub mod password;
 pub mod process;
+pub mod site;
 pub mod sound;
 pub mod tray;
 

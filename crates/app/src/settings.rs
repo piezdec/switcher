@@ -68,6 +68,7 @@ struct Settings {
     recording: Option<HotkeySlot>,
     capture: Capture,
     new_app: String,
+    new_site: String,
     new_word: String,
     filter: String,
     message: Option<String>,
@@ -130,6 +131,7 @@ impl Settings {
             recording: None,
             capture: Capture::start(),
             new_app: String::new(),
+            new_site: String::new(),
             new_word: String::new(),
             filter: String::new(),
             message: None,
@@ -433,6 +435,11 @@ impl Settings {
             }
         });
 
+        // Сайт узнаём только в Windows.
+        if cfg!(windows) {
+            self.sites(ui);
+        }
+
         ui.add_space(16.0);
         ui.collapsing(
             "Где включается осторожный режим (терминалы и редакторы кода)",
@@ -440,6 +447,48 @@ impl Settings {
                 ui.label(profiles::DEV_TOOLS.join(", "));
             },
         );
+    }
+
+    fn sites(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(16.0);
+        ui.label("На этих сайтах тоже — например, где вы играете в браузере. Адресная строка работает как обычно.");
+        ui.add_space(8.0);
+        let mut remove = None;
+        for (i, site) in self.config.excluded_sites.iter().enumerate() {
+            ui.horizontal(|ui| {
+                if ui.small_button("✖").on_hover_text("Убрать из исключений").clicked() {
+                    remove = Some(i);
+                }
+                ui.label(site);
+            });
+        }
+        if self.config.excluded_sites.is_empty() {
+            ui.label(
+                egui::RichText::new(
+                    "Пока пусто. Проще всего открыть сайт и выбрать «Не переключать на сайте…» в меню значка в трее.",
+                )
+                .weak(),
+            );
+        }
+        if let Some(i) = remove {
+            self.save_config(|c| {
+                c.excluded_sites.remove(i);
+            });
+        }
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.new_site).hint_text("например, slither.io"));
+            let site = profiles::site_from_input(&self.new_site);
+            if ui.add_enabled(site.is_some(), egui::Button::new("Добавить")).clicked() {
+                if let Some(site) = site {
+                    self.save_config(|c| {
+                        if !c.excluded_sites.contains(&site) {
+                            c.excluded_sites.push(site);
+                        }
+                    });
+                }
+                self.new_site.clear();
+            }
+        });
     }
 
     fn dictionary(&mut self, ui: &mut egui::Ui) {

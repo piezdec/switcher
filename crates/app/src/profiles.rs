@@ -27,6 +27,50 @@ pub fn is_dev_tool(app: &str) -> bool {
     DEV_TOOLS.contains(&app) || app.starts_with("jetbrains-")
 }
 
+/// Браузеры: в них запрет можно поставить на отдельный сайт.
+#[rustfmt::skip]
+#[cfg_attr(not(windows), allow(dead_code))]
+const BROWSERS: &[&str] = &[
+    "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe", "vivaldi.exe",
+    "browser.exe", // Яндекс Браузер
+    "chromium.exe", "thorium.exe", "arc.exe", "zen.exe", "librewolf.exe", "waterfox.exe", "floorp.exe",
+];
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn is_browser(app: &str) -> bool {
+    BROWSERS.contains(&app)
+}
+
+/// Сайт из адреса страницы: `https://www.Example.com:443/a?b` → `example.com`. Служебные
+/// страницы (`chrome://…`) и файлы сайтом не считаются.
+pub fn site_from_address(url: &str) -> Option<String> {
+    let (scheme, rest) = url.trim().split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+        return None;
+    }
+    let authority = rest.split(['/', '?', '#', '\\']).next()?;
+    let host = authority.rsplit('@').next()?;
+    // Порт отбрасываем; у IPv6 двоеточия внутри скобок.
+    let host = match host.rfind(']') {
+        Some(end) => &host[..=end],
+        None => host.split(':').next()?,
+    };
+    let host = host.to_lowercase();
+    let host = host.strip_prefix("www.").unwrap_or(&host);
+    (!host.is_empty() && !host.contains(char::is_whitespace)).then(|| host.to_string())
+}
+
+/// То, что человек вписал в настройках: и `slither.io`, и адрес целиком.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn site_from_input(text: &str) -> Option<String> {
+    let text = text.trim();
+    if text.contains("://") {
+        site_from_address(text)
+    } else {
+        site_from_address(&format!("https://{text}"))
+    }
+}
+
 /// Папки, куда лаунчеры ставят игры (путь в нижнем регистре, с `\` или `/`).
 #[rustfmt::skip]
 const GAME_DIRS: &[&str] = &[
@@ -77,6 +121,25 @@ pub fn is_game_app(app: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sites_from_addresses() {
+        let site = |s| site_from_address(s);
+        assert_eq!(site("https://slither.io/").as_deref(), Some("slither.io"));
+        assert_eq!(site("https://www.Example.com:443/a?b=c#d").as_deref(), Some("example.com"));
+        assert_eq!(site("http://user:pass@play.example.com?x").as_deref(), Some("play.example.com"));
+        assert_eq!(site("http://localhost:3000/").as_deref(), Some("localhost"));
+        assert_eq!(site("http://[::1]:80/").as_deref(), Some("[::1]"));
+        assert_eq!(site("chrome://settings/"), None);
+        assert_eq!(site("file:///C:/a.html"), None);
+        assert_eq!(site("просто текст"), None);
+        assert_eq!(site("https:///"), None);
+
+        assert_eq!(site_from_input(" www.slither.io/play ").as_deref(), Some("slither.io"));
+        assert_eq!(site_from_input("https://slither.io/x").as_deref(), Some("slither.io"));
+        assert_eq!(site_from_input(""), None);
+        assert_eq!(site_from_input("два слова"), None);
+    }
 
     #[test]
     fn games_by_path() {

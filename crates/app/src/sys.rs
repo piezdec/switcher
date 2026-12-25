@@ -61,6 +61,11 @@ pub trait Sys {
     fn in_password(&self) -> bool;
     /// Попросить проверить поле пароля как можно скорее (щелчок, Tab).
     fn poke_password(&self);
+    /// Сайт страницы браузера, в которой сейчас фокус (`None` — не браузер, адресная строка или
+    /// неизвестно). В журнал не писать.
+    fn site(&self) -> Option<String> {
+        None
+    }
     /// Подробности об активном окне для журнала (путь без имени пользователя и т.п.).
     fn describe(&self) -> String;
     fn play_sound(&self, sound: Sound);

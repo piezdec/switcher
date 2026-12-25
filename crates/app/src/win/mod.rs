@@ -98,7 +98,10 @@ pub fn run(after_update: bool) {
 
     let shared = Arc::new(Shared::default());
     let worker = worker::spawn(shared.clone(), layouts);
-    let password = PasswordWatch::start();
+    let password = PasswordWatch::start(platform_win::site::Browsers {
+        is_browser: crate::profiles::is_browser,
+        site_of: crate::profiles::site_from_address,
+    });
     let config = config::load_config();
     crate::diag::log_start(&config);
     let controller = Rc::new(RefCell::new(Controller::new(

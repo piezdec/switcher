@@ -185,6 +185,10 @@ pub struct Controller {
     exe: Option<String>,
     /// Последняя программа, кроме нас самих: к ней относится «исключить» в меню.
     last_app: Option<String>,
+    /// Последний открытый сайт в браузере `last_app`: к нему относится «не переключать на сайте».
+    last_site: Option<String>,
+    /// Фокус на странице сайта из исключений — по таймеру и при смене окна.
+    site_excluded: bool,
     own_exe: Option<String>,
     config: Config,
     snippets: Vec<Snippet>,
@@ -226,6 +230,8 @@ impl Controller {
             foreground: 0,
             exe: None,
             last_app: None,
+            last_site: None,
+            site_excluded: false,
             own_exe,
             hotkeys: Matcher::new(&config.hotkeys),
             snippets,
@@ -316,6 +322,28 @@ impl Controller {
         self.last_app.as_deref()
     }
 
+    /// Сайт, к которому относится пункт «не переключать на сайте» в меню.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn last_site(&self) -> Option<&str> {
+        self.last_site.as_deref()
+    }
+
+    /// Фокус на странице сайта из исключений (для подсказки у значка).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn on_excluded_site(&self) -> bool {
+        self.site_excluded
+    }
+
+    /// Какой сайт открыт и не запрещён ли он. Адресная строка — не сайт: там работаем как обычно,
+    /// но для меню последний сайт помним.
+    fn refresh_site(&mut self) {
+        let site = self.sys.site();
+        self.site_excluded = site.as_ref().is_some_and(|s| self.config.excluded_sites.contains(s));
+        if site.is_some() && site != self.last_site {
+            self.last_site = site;
+        }
+    }
+
     pub fn is_excluded(&self, exe: &str) -> bool {
         self.config.excluded_apps.iter().any(|e| e == exe)
     }
@@ -324,6 +352,7 @@ impl Controller {
         // Своё окно настроек тоже: иначе слово, вписываемое в словарь, переводилось бы на лету.
         (self.exe.is_some() && self.exe == self.own_exe)
             || self.exe.as_deref().is_some_and(|e| self.is_excluded(e))
+            || self.site_excluded
     }
 
     /// Режим, который действует в активном окне с учётом профиля.
@@ -539,7 +568,9 @@ impl Controller {
         // Панель задач и трей не запоминаем: туда щёлкают, чтобы открыть меню Switcher.
         if self.exe.is_some() && self.exe != self.own_exe && !shell {
             self.last_app = self.exe.clone();
+            self.last_site = None;
         }
+        self.refresh_site();
         self.apply_mode();
         let mut flags = Vec::new();
         if self.fullscreen {
@@ -572,6 +603,8 @@ impl Controller {
             Some("своё окно настроек".into())
         } else if self.exe.as_deref().is_some_and(|e| self.is_excluded(e)) {
             Some(format!("программа в исключениях: {app}"))
+        } else if self.site_excluded {
+            Some(format!("сайт в исключениях: {app}"))
         } else if self.sys.in_password() {
             Some("поле пароля".into())
         } else if self.config.pause_in_fullscreen && self.fullscreen {
@@ -596,6 +629,7 @@ impl Controller {
         if self.sys.foreground_window() != self.foreground {
             self.on_foreground_changed();
         }
+        self.refresh_site();
         if self.engine.learning.take_dirty() {
             let contents = config::learning_to_string(&self.engine.learning);
             self.files.learned.written = contents.clone();

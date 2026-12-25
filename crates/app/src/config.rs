@@ -70,6 +70,8 @@ pub struct Config {
     pub careful_in_dev_tools: bool,
     /// Программы (имя exe в нижнем регистре), где переключатель ничего не делает.
     pub excluded_apps: Vec<String>,
+    /// Сайты (`slither.io`), на страницах которых переключатель ничего не делает.
+    pub excluded_sites: Vec<String>,
     /// Плашка с раскладкой у курсора при смене языка.
     pub indicator: bool,
     /// Звук при смене раскладки.
@@ -101,6 +103,7 @@ impl Default for Config {
             mode: ModeName::Normal,
             careful_in_dev_tools: true,
             excluded_apps: Vec::new(),
+            excluded_sites: Vec::new(),
             indicator: false,
             switch_sound: true,
             typing_click: false,
@@ -123,6 +126,7 @@ const CONFIG_HEADER: &str = "\
 # mode                  — чувствительность: careful | normal | aggressive
 # careful_in_dev_tools  — осторожный режим в терминалах и редакторах кода
 # excluded_apps         — программы (имя exe), где переключатель ничего не делает
+# excluded_sites        — сайты в браузере (slither.io), где переключатель ничего не делает (только Windows)
 # auto_update           — проверять и ставить обновления с GitHub (единственное обращение в сеть)
 # pause_in_fullscreen   — не работать в полноэкранных программах (игры, видео)
 # switch_on_pause       — переводить слово без пробела, если остановились посреди набора
@@ -304,6 +308,7 @@ mod tests {
     fn config_roundtrip() {
         let c = Config {
             excluded_apps: vec!["keepass.exe".into()],
+            excluded_sites: vec!["slither.io".into()],
             mode: ModeName::Careful,
             ..Config::default()
         };

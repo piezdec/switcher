@@ -77,6 +77,10 @@ impl Sys for WinSys {
         self.password.poke();
     }
 
+    fn site(&self) -> Option<String> {
+        self.password.site(layout::foreground_window())
+    }
+
     fn play_sound(&self, s: Sound) {
         super::ui::post_sound(match s {
             Sound::ToRussian => sound::Sound::ToRussian,

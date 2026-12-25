@@ -40,6 +40,7 @@ const CMD_OPEN_DATA: usize = 6;
 const CMD_SETTINGS: usize = 7;
 const CMD_DICTIONARY: usize = 8;
 const CMD_RESTART_UPDATE: usize = 9;
+const CMD_EXCLUDE_SITE: usize = 14;
 const CMD_OPEN_LOG: usize = 13;
 const CMD_MODE_CAREFUL: usize = 10;
 const CMD_MODE_NORMAL: usize = 11;
@@ -53,7 +54,7 @@ struct Ui {
     controller: Rc<RefCell<Controller>>,
     tray: TrayIcon,
     /// Что сейчас показано на значке: раскладка, включено ли автопереключение, режим.
-    shown: Option<(Option<Lang>, bool, Mode, bool)>,
+    shown: Option<(Option<Lang>, bool, Mode, bool, bool)>,
     taskbar_created: u32,
     /// Плашка с раскладкой у курсора.
     hint: Option<Hint>,
@@ -204,7 +205,7 @@ fn refresh_icon() {
         let Ok(mut guard) = ui.try_borrow_mut() else { return };
         let Some(ui) = guard.as_mut() else { return };
         let Ok(mut c) = ui.controller.try_borrow_mut() else { return };
-        let state = (c.on_timer(), c.active_here(), c.effective_mode(), c.admin_window());
+        let state = (c.on_timer(), c.active_here(), c.effective_mode(), c.admin_window(), c.on_excluded_site());
         let auto = c.config().auto;
         let indicator = c.config().indicator;
         let note = c.take_note();
@@ -212,7 +213,7 @@ fn refresh_icon() {
 
         // Смена раскладки (нашей или пользователя): плашка у курсора. Звук — только при наших
         // переключениях, его играет контроллер.
-        let (lang, active, mode, admin) = state;
+        let (lang, active, mode, admin, site) = state;
         if let (Some(prev), Some(now)) = (ui.last_lang, lang) {
             if prev != now && indicator {
                 if let Some(hint) = &ui.hint {
@@ -236,6 +237,7 @@ fn refresh_icon() {
         let status = match (auto, active) {
             (false, _) => "выключено",
             (true, false) if admin => "не работает: окно запущено от администратора",
+            (true, false) if site => "не работает: сайт в исключениях",
             (true, false) => "не работает в этом окне",
             (true, true) => "включено",
         };
@@ -271,6 +273,7 @@ fn toggle_auto() {
 struct MenuState {
     config: Config,
     last_app: Option<String>,
+    last_site: Option<String>,
     autostart: bool,
 }
 
@@ -278,6 +281,7 @@ fn show_menu(hwnd: HWND) {
     let Some(state) = with_controller(|c| MenuState {
         config: c.config().clone(),
         last_app: c.last_app().map(str::to_string),
+        last_site: c.last_site().map(str::to_string),
         autostart: autostart::is_enabled(),
     }) else {
         return;
@@ -308,6 +312,11 @@ fn show_menu(hwnd: HWND) {
             let excluded = cfg.excluded_apps.contains(app);
             let label = format!("Не переключать в {app}");
             AppendMenuW(menu, checked(excluded), CMD_EXCLUDE_APP, wide(&label).as_ptr());
+        }
+        if let Some(site) = &state.last_site {
+            let excluded = cfg.excluded_sites.contains(site);
+            let label = format!("Не переключать на сайте {site}");
+            AppendMenuW(menu, checked(excluded), CMD_EXCLUDE_SITE, wide(&label).as_ptr());
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         for (key, what) in [
@@ -364,6 +373,19 @@ fn toggle_excluded_app() {
                 cfg.excluded_apps.remove(i);
             } else {
                 cfg.excluded_apps.push(app);
+            }
+        });
+    });
+}
+
+fn toggle_excluded_site() {
+    with_controller(|c| {
+        let Some(site) = c.last_site().map(str::to_string) else { return };
+        c.update_config(|cfg| {
+            if let Some(i) = cfg.excluded_sites.iter().position(|s| *s == site) {
+                cfg.excluded_sites.remove(i);
+            } else {
+                cfg.excluded_sites.push(site);
             }
         });
     });
@@ -430,6 +452,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 CMD_MODE_NORMAL => set_mode(Mode::Normal),
                 CMD_MODE_AGGRESSIVE => set_mode(Mode::Aggressive),
                 CMD_EXCLUDE_APP => toggle_excluded_app(),
+                CMD_EXCLUDE_SITE => toggle_excluded_site(),
                 CMD_AUTOSTART => {
                     if !autostart::set_enabled(!autostart::is_enabled()) {
                         error_box("Не удалось изменить автозапуск.");

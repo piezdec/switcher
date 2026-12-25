@@ -115,14 +115,16 @@ pub fn log_start(cfg: &crate::config::Config) {
     write(&format!("программа: {exe}; настройки: {}", redact(&crate::config::data_dir().to_string_lossy())));
     write(&format!(
         "настройки: автопереключение {}, режим {:?}, осторожно в терминалах {}, пауза в играх {}, перевод по паузе в наборе {}, \
-         автообновление {}, исключения [{}]",
+         автообновление {}, исключения [{}], сайтов в исключениях {}",
         on_off(cfg.auto),
         cfg.mode,
         on_off(cfg.careful_in_dev_tools),
         on_off(cfg.pause_in_fullscreen),
         on_off(cfg.switch_on_pause),
         on_off(cfg.auto_update),
-        cfg.excluded_apps.join(", ")
+        cfg.excluded_apps.join(", "),
+        // Только число: какие сайты человек открывает — не дело журнала.
+        cfg.excluded_sites.len()
     ));
 }
 
