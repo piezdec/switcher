@@ -394,6 +394,35 @@ fn learned_word_waits_if_it_starts_a_real_word() {
 }
 
 #[test]
+fn learned_rare_word_does_not_break_a_frequent_one() {
+    // Несколько раз понадобился `ns` — «ты» от этого портиться не должно.
+    let learned = || {
+        let mut e = Engine::new();
+        e.learning.learn(&keys_of("ns"), Lang::En, 1);
+        for _ in 0..20 {
+            e.learning.learn(&keys_of("ns"), Lang::En, 1);
+        }
+        e
+    };
+    assert!(type_text(&mut learned(), "наверное ты забыл ", Lang::Ru).is_empty());
+    assert!(type_text(&mut learned(), "ты ", Lang::Ru).is_empty());
+    // После английского слова выученное действует: там `ns` и нужен.
+    let mut e = learned();
+    type_text(&mut e, "server ", Lang::En);
+    let fixes = type_text(&mut e, "ты ", Lang::Ru);
+    assert_eq!(fixes.len(), 1);
+    assert_eq!(fixes[0].text, "ns");
+    // Добавленное в словарь вручную действует всегда.
+    let mut e = Engine::new();
+    e.learning.set("ns".into(), learning::Entry { lang: Lang::En, score: learning::MAX_SCORE });
+    assert_eq!(type_text(&mut e, "ты ", Lang::Ru).len(), 1);
+    // Обратный случай: выученное чаще набранного — действует как раньше (`ye` → «ну»).
+    let mut e = Engine::new();
+    e.learning.learn(&keys_of("ye"), Lang::Ru, 2);
+    assert_eq!(type_text(&mut e, "ye ", Lang::En).len(), 1);
+}
+
+#[test]
 fn undo_of_auto_switch_is_remembered_at_once() {
     let mut e = late();
     assert_eq!(type_text(&mut e, "ghbdtn ", Lang::En).len(), 1);

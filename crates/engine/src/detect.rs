@@ -200,6 +200,21 @@ pub fn learned_can_switch_early(keys: &[Stroke], typed: Lang) -> bool {
             && lexicon::has_word_with_prefix(typed, &typed_text, EARLY_TYPED_CLASS))
 }
 
+/// Набрано очень частое слово, и оно чаще выученного: «ты» против `ns`. Однажды понадобившийся
+/// `ns` не должен портить каждое «ты», поэтому выученное действует, только если предыдущее слово
+/// фразы — на языке выученного (`dig ты` → `dig ns`). Одиночные буквы сюда не входят.
+pub fn outweighs_learned(keys: &[Stroke], typed: Lang, ctx: &PhraseContext) -> bool {
+    let other = typed.other();
+    let typed_text = render_word(keys, typed).to_lowercase();
+    let word = core(&typed_text);
+    if ctx.last_word() == Some(other) || word.chars().count() < 2 || !word.chars().all(char::is_alphabetic) {
+        return false;
+    }
+    let other_text = render_word(keys, other).to_lowercase();
+    let learned_class = lexicon::freq_class(other, core(&other_text)).unwrap_or(0);
+    lexicon::freq_class(typed, word).is_some_and(|c| c >= SHORT_MIN_CLASS && c > learned_class)
+}
+
 /// Минимум букв для перевода по паузе в наборе.
 const PAUSE_MIN_LETTERS: usize = 3;
 /// В другой раскладке должно получаться словарное слово хотя бы такой частоты.

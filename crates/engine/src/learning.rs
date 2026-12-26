@@ -12,8 +12,10 @@ use std::collections::HashMap;
 
 /// С какого счёта предпочтение начинает действовать.
 pub const THRESHOLD: u8 = 2;
-/// Максимальная уверенность; её получают слова, добавленные вручную.
+/// Максимальная уверенность; её получают только слова, добавленные вручную в словарь.
 pub const MAX_SCORE: u8 = 10;
+/// Потолок для выученного на нажатиях Pause: сколько ни жми, явной записью в словаре не станет.
+const MAX_LEARNED: u8 = MAX_SCORE - 1;
 /// Прибавка за отмену нашего переключения: действует сразу.
 pub const UNDO_WEIGHT: u8 = THRESHOLD;
 /// Прибавка за ручной перевод: действует со второго раза.
@@ -65,6 +67,11 @@ impl Learning {
         self.entries.get(&key(keys)).filter(|e| e.score >= THRESHOLD).map(|e| e.lang)
     }
 
+    /// Слово добавлено в словарь вручную — такое действует без оговорок.
+    pub fn is_explicit(&self, keys: &[Stroke]) -> bool {
+        self.entries.get(&key(keys)).is_some_and(|e| e.score >= MAX_SCORE)
+    }
+
     /// Есть ли выученное «оставлять в `lang`» слово, начинающееся с этих клавиш.
     /// Нужно, чтобы раннее переключение не трогало слова, которые пользователь просил не трогать.
     pub fn keeps_prefix(&self, keys: &[Stroke], lang: Lang) -> bool {
@@ -80,7 +87,9 @@ impl Learning {
             return;
         }
         match self.entries.get_mut(&k) {
-            Some(e) if e.lang == lang => e.score = e.score.saturating_add(weight).min(MAX_SCORE),
+            Some(e) if e.lang == lang => {
+                e.score = e.score.saturating_add(weight).min(MAX_LEARNED).max(e.score)
+            }
             Some(e) if e.score > weight => e.score -= weight,
             Some(e) if e.score == weight => {
                 self.entries.remove(&k);

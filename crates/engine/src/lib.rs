@@ -356,8 +356,14 @@ impl Engine {
     }
 
     /// Решение по завершённому слову: сначала выученное, потом конвейер распознавания.
+    /// Выученное на Pause не спорит с очень частым словом (см. [`detect::outweighs_learned`]).
     fn decide(&self, keys: &[Stroke], typed: Lang) -> Decision {
-        match self.learning.preference(keys) {
+        let learned = self.learning.preference(keys).filter(|&lang| {
+            lang == typed
+                || self.learning.is_explicit(keys)
+                || !detect::outweighs_learned(keys, typed, &self.context)
+        });
+        match learned {
             Some(lang) => Decision::learned((lang != typed).then_some(lang)),
             None => detect::decide(keys, typed, &self.context, &self.params),
         }
